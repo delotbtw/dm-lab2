@@ -12,12 +12,14 @@
 
 int gcd(long long a, long long b, long long *result) {
     /* НОД алгоритмом Евклида */
+
     long long t;
 
     if (result == NULL) {
         return 1;
     }
-    /* НОД(0, 0) не определён; LLONG_MIN нельзя взять по модулю без переполнения */
+    /* НОД(0, 0) не определён; LLONG_MIN нельзя взять по модулю без переполнения
+     */
     if ((a == 0 && b == 0) || a == LLONG_MIN || b == LLONG_MIN) {
         return 2;
     }
@@ -39,8 +41,10 @@ int gcd(long long a, long long b, long long *result) {
     return 0;
 }
 
-int gcd_extended(long long a, long long b, long long *d, long long *x, long long *y) {
+int gcd_extended(long long a, long long b, long long *d, long long *x,
+                 long long *y) {
     /* Расширенный алгоритм Евклида: a*x + b*y = d = НОД(a, b) */
+
     long long r0, r1, q, t;
     long long x0 = 1, x1 = 0;
     long long y0 = 0, y1 = 1;
@@ -55,7 +59,7 @@ int gcd_extended(long long a, long long b, long long *d, long long *x, long long
     r0 = a < 0 ? -a : a;
     r1 = b < 0 ? -b : b;
 
-    /* Инвариант: r0 = |a|*x0 + |b|*y0 и r1 = |a|*x1 + |b|*y1 */
+    /* Инвариант: r0 = (|a|*x0) + (|b|*y0) и r1 = (|a|*x1) + (|b|*y1) */
     while (r1 != 0) {
         q = r0 / r1;
 
@@ -87,7 +91,7 @@ int gcd_extended(long long a, long long b, long long *d, long long *x, long long
 }
 
 double fast_pow(double base, unsigned int exp) {
-    /* Бинарное возведение: идём по битам показателя, base хранит base^(2^k) */
+    /* Быстрое возведение в степень */
     double result = 1.0;
 
     while (exp != 0) {
@@ -100,9 +104,10 @@ double fast_pow(double base, unsigned int exp) {
     return result;
 }
 
-static unsigned long long mod_pow(unsigned long long a, unsigned long long e, unsigned int n) {
-    /* a^e mod n, n >= 1 проверяет вызывающая функция.
-       Оба множителя меньше n < 2^32, поэтому произведение меньше 2^64 */
+static unsigned long long mod_pow(unsigned long long a, unsigned long long e,
+                                  unsigned int n) {
+    /*  Оба множителя меньше n < 2 ** 32, поэтому произведение меньше 2 ** 64 */
+
     unsigned long long result = 1 % n;
 
     a %= n;
@@ -117,11 +122,11 @@ static unsigned long long mod_pow(unsigned long long a, unsigned long long e, un
 }
 
 static unsigned int euler_phi(unsigned int n) {
-    /* phi(n) = n * prod(1 - 1/p) по простым p | n, умножение на (1 - 1/p) это r - r/p */
+    /* Мультипликативное вычисление функции Эйлера на простых делителях */
+
     unsigned int result = n;
     unsigned int p;
 
-    /* p <= n / p вместо p * p <= n: p * p может переполнить unsigned int */
     for (p = 2; p <= n / p; p++) {
         if (n % p == 0) {
             while (n % p == 0) {
@@ -130,6 +135,7 @@ static unsigned int euler_phi(unsigned int n) {
             result -= result / p;
         }
     }
+
     /* Остался простой делитель больше sqrt(n) */
     if (n > 1) {
         result -= result / n;
@@ -138,7 +144,8 @@ static unsigned int euler_phi(unsigned int n) {
 }
 
 static unsigned int reduce_mod(long long a, unsigned int n) {
-    /* Остаток в [0, n - 1]: в C остаток от отрицательного числа отрицательный */
+    /* Нормализация остатка */
+
     long long r = a % (long long)n;
 
     if (r < 0) {
@@ -148,7 +155,8 @@ static unsigned int reduce_mod(long long a, unsigned int n) {
 }
 
 int inverse_euclid(long long a, unsigned int n, unsigned int *result) {
-    /* Обратный в Z_n из соотношения Безу: a*x + n*y = 1, значит a*x = 1 (mod n) */
+    /* Обратный в Z_n из соотношения Безу */
+
     long long d, x, y;
     unsigned int r;
 
@@ -172,7 +180,8 @@ int inverse_euclid(long long a, unsigned int n, unsigned int *result) {
 }
 
 int inverse_pow(long long a, unsigned int n, unsigned int *result) {
-    /* Обратный в Z_n по теореме Эйлера: a^phi(n) = 1, значит a^(-1) = a^(phi(n) - 1) */
+    /* Обратный в Z_n по теореме Эйлера */
+
     long long d;
     unsigned int r;
 
@@ -187,6 +196,7 @@ int inverse_pow(long long a, unsigned int n, unsigned int *result) {
     if (gcd(r, n, &d) != 0) {
         return 2;
     }
+
     /* Без взаимной простоты теорема Эйлера не работает */
     if (d != 1) {
         return 3;
@@ -203,52 +213,56 @@ static int read_ll(const char *prompt, long long *value) {
 }
 
 int main(void) {
-    long long a, b, d, x, y, e, n;
+    long long a, b, d, x, y, e, n, g;
     double base;
     unsigned int inv_euclid, inv_pow, r;
     int code_euclid, code_pow;
 
     // НОД и соотношение Безу
-    printf("=== НОД и соотношение Безу ===\n");
-    if (!read_ll("a: ", &a) || !read_ll("b: ", &b)) {
-        printf("нужно целое число\n");
+    printf("==== НОД И СООТНОШЕНИЕ БЕЗУ ====\n");
+    if (!read_ll("a = ", &a) || !read_ll("b = ", &b)) {
+        printf("Ошибка: нужно целое число\n");
         return 1;
     }
-    // Ограничение, чтобы проверка a*x + b*y не переполнила long long
+
+    // Иначе проверка a*x + b*y может переполнить long long
     if (a < -INT_MAX || a > INT_MAX || b < -INT_MAX || b > INT_MAX) {
-        printf("|a| и |b| должны быть не больше %d\n", INT_MAX);
+        printf("Ошибка: |a| и |b| не должны превышать %d\n", INT_MAX);
         return 1;
     }
+
     if (gcd(a, b, &d) != 0) {
         printf("НОД(0, 0) не определён\n");
     } else {
-        printf("НОД(%lld, %lld) = %lld\n", a, b, d);
         gcd_extended(a, b, &d, &x, &y);
-        printf("Безу: %lld * (%lld) + %lld * (%lld) = %lld\n", a, x, b, y, a * x + b * y);
+        printf("НОД(%lld, %lld) = %lld\n", a, b, d);
+        printf("Коэффициенты Безу: x = %lld, y = %lld\n", x, y);
+        printf("Проверка: a*x + b*y = %lld\n", a * x + b * y);
     }
 
     // Быстрое возведение в степень
-    printf("\n=== Быстрое возведение в степень ===\n");
-    printf("основание (действительное): ");
+    printf("\n==== БЫСТРОЕ ВОЗВЕДЕНИЕ В СТЕПЕНЬ ====\n");
+    printf("Основание = ");
     if (scanf("%lf", &base) != 1) {
-        printf("нужно действительное число\n");
+        printf("Ошибка: нужно действительное число\n");
         return 1;
     }
-    if (!read_ll("степень (целая, >= 0): ", &e) || e < 0 || e > UINT_MAX) {
-        printf("степень должна быть целой от 0 до %u\n", UINT_MAX);
+    if (!read_ll("Степень = ", &e) || e < 0 || e > UINT_MAX) {
+        printf("Ошибка: степень должна быть целой от 0 до %u\n", UINT_MAX);
         return 1;
     }
-    printf("fast_pow: %.15g\n", fast_pow(base, (unsigned int)e));
-    printf("pow:      %.15g\n", pow(base, (double)e));
+    printf("fast_pow: (%g)^%lld = %.15g\n", base, e,
+           fast_pow(base, (unsigned int)e));
+    printf("pow:      (%g)^%lld = %.15g\n", base, e, pow(base, (double)e));
 
     // Обратный элемент в Z_n
-    printf("\n=== Обратный элемент в Z_n ===\n");
-    if (!read_ll("a: ", &a) || !read_ll("n (натуральное): ", &n)) {
-        printf("нужно целое число\n");
+    printf("\n==== ОБРАТНЫЙ ЭЛЕМЕНТ В Z_N ====\n");
+    if (!read_ll("a = ", &a) || !read_ll("n = ", &n)) {
+        printf("Ошибка: нужно целое число\n");
         return 1;
     }
     if (n < 1 || n > UINT_MAX) {
-        printf("n должно быть от 1 до %u\n", UINT_MAX);
+        printf("Ошибка: n должно быть от 1 до %u\n", UINT_MAX);
         return 1;
     }
 
@@ -257,11 +271,13 @@ int main(void) {
     r = reduce_mod(a, (unsigned int)n);
 
     if (code_euclid == 3 || code_pow == 3) {
-        printf("обратного к %u в Z_%lld нет: НОД(%u, %lld) != 1\n", r, n, r, n);
+        gcd(r, n, &g);
+        printf("Обратного к %u в Z_%lld нет, так как НОД(%u, %lld) = %lld\n",
+               r, n, r, n, g);
     } else {
-        printf("через Евклида: %u\n", inv_euclid);
-        printf("через степень: %u\n", inv_pow);
-        printf("проверка: %u * %u mod %lld = %llu\n", r, inv_euclid, n,
+        printf("Через алгоритм Евклида: %u\n", inv_euclid);
+        printf("Через теорему Эйлера:   %u\n", inv_pow);
+        printf("Проверка: %u * %u mod %lld = %llu\n", r, inv_euclid, n,
                (unsigned long long)r * inv_euclid % (unsigned long long)n);
     }
 
