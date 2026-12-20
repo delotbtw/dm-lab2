@@ -16,22 +16,23 @@ typedef struct prime_with_degree {
     unsigned int degree;
 } prime_with_degree;
 
-/* Значение функции на степени простого p^a */
+/* значение функции на степени простого p^a */
 typedef long long (*prime_power_function)(unsigned int p, unsigned int a);
 
-/* Таблица простых, общая для всех вызовов */
+/* таблица простых, общая для всех вызовов */
 static unsigned int *primes = NULL;
 static size_t primes_count = 0;
 static unsigned int sieve_limit = 0;
 
 static int extend_primes(void) {
-    /* Удваиваем границу и заново просеиваем решетом Эратосфена */
+    /* удваиваем границу и заново просеиваем решетом Эратосфена */
 
     unsigned int limit, i, j;
     unsigned char *composite;
     unsigned int *for_realloc;
     size_t count = 0;
 
+    // работа с ограничениями
     if (sieve_limit > UINT_MAX / 2) {
         return 2;
     }
@@ -42,6 +43,7 @@ static int extend_primes(void) {
         return 3;
     }
 
+    // вычеркиваем кратные
     for (i = 2; i <= limit / i; i++) {
         if (!composite[i]) {
             for (j = i * i; j <= limit; j += i) {
@@ -50,20 +52,22 @@ static int extend_primes(void) {
         }
     }
 
+    // подсчет простых
     for (i = 2; i <= limit; i++) {
         if (!composite[i]) {
             count++;
         }
     }
 
-    /* При неудаче старая таблица остаётся рабочей */
+    // при неудаче старая таблица остаётся рабочей
     for_realloc = (unsigned int *)realloc(primes, count * sizeof(unsigned int));
     if (for_realloc == NULL) {
         free(composite);
         return 3;
     }
-    primes = for_realloc;
 
+    // запись нового массива из простых
+    primes = for_realloc;
     primes_count = 0;
     for (i = 2; i <= limit; i++) {
         if (!composite[i]) {
@@ -78,7 +82,7 @@ static int extend_primes(void) {
 }
 
 static void free_primes(void) {
-    /* Освобождение таблицы простых */
+    /* освобождение таблицы простых */
 
     free(primes);
     primes = NULL;
@@ -89,14 +93,14 @@ static void free_primes(void) {
 static int add_component(prime_with_degree **array, size_t *size,
                          size_t *capacity, unsigned int p,
                          unsigned int degree) {
-    /* Добавление пары в конец массива, ёмкость удваивается */
+    /* push back из вектора в лабе по фунде так скажем )) */
 
     prime_with_degree *for_realloc;
     size_t new_capacity;
 
+    // работа с размерами
     if (*size == *capacity) {
         new_capacity = *capacity == 0 ? 4 : *capacity * 2;
-        /* realloc(NULL, ...) работает как malloc */
         for_realloc = (prime_with_degree *)realloc(
             *array, new_capacity * sizeof(prime_with_degree));
         if (for_realloc == NULL) {
@@ -106,6 +110,7 @@ static int add_component(prime_with_degree **array, size_t *size,
         *capacity = new_capacity;
     }
 
+    // запись пары в конец
     (*array)[*size].prime = p;
     (*array)[*size].degree = degree;
     (*size)++;
@@ -113,7 +118,7 @@ static int add_component(prime_with_degree **array, size_t *size,
 }
 
 int decompose(unsigned int n, prime_with_degree **result, size_t *length) {
-    /* Разложение на простые, массив освобождает вызывающий */
+    /* разложение на простые */
 
     prime_with_degree *decomposition = NULL;
     size_t size = 0, capacity = 0, i = 0;
@@ -128,7 +133,8 @@ int decompose(unsigned int n, prime_with_degree **result, size_t *length) {
     }
 
     while (n > 1) {
-        /* Простые в таблице кончились, расширяем её */
+
+        // простые в таблице кончились, расширяем её
         if (i == primes_count) {
             code = extend_primes();
             if (code != 0) {
@@ -138,11 +144,13 @@ int decompose(unsigned int n, prime_with_degree **result, size_t *length) {
         }
 
         p = primes[i];
-        /* Простые до sqrt(n) проверены, значит остаток n простой */
+
+        // простые до sqrt(n) проверены, значит остаток n простой
         if (p > n / p) {
             break;
         }
 
+        // делим на p, пока делится, и считаем степень
         if (n % p == 0) {
             degree = 0;
             while (n % p == 0) {
@@ -164,7 +172,7 @@ int decompose(unsigned int n, prime_with_degree **result, size_t *length) {
         }
     }
 
-    /* Для n = 1 массив пустой: NULL и длина 0 */
+    // для n = 1 массив пустой: NULL и длина 0
     *result = decomposition;
     *length = size;
     return 0;
@@ -172,7 +180,7 @@ int decompose(unsigned int n, prime_with_degree **result, size_t *length) {
 
 long long multiplicative(const prime_with_degree *decomposition, size_t length,
                          prime_power_function f) {
-    /* Мультипликативная функция: произведение f(p^a) по разложению */
+    /* мультипликативная функция как произведение f(p^a) по разложению */
 
     long long result = 1;
     size_t i;
@@ -191,14 +199,14 @@ static long long mobius_pp(unsigned int p, unsigned int a) {
 }
 
 static long long tau_pp(unsigned int p, unsigned int a) {
-    /* Делители p^a: 1, p, ..., p^a */
+    /* делители p^a: 1, p, ..., p^a */
 
     (void)p;
     return (long long)a + 1;
 }
 
 static long long phi_pp(unsigned int p, unsigned int a) {
-    /* phi(p^a) = p^(a-1) * (p - 1) */
+    /* вычисление phi через значение на простых степенях */
 
     long long result = (long long)p - 1;
     unsigned int k;
@@ -210,7 +218,7 @@ static long long phi_pp(unsigned int p, unsigned int a) {
 }
 
 static long long sigma_pp(unsigned int p, unsigned int a) {
-    /* 1 + p + ... + p^a без деления, чтобы не считать p^(a+1) */
+    /* нахождение без деления, чтобы не считать p^(a+1) */
 
     long long sum = 1, term = 1;
     unsigned int k;
@@ -239,14 +247,14 @@ long long sigma(const prime_with_degree *decomposition, size_t length) {
 }
 
 size_t nu(const prime_with_degree *decomposition, size_t length) {
-    /* Количество различных простых - длина разложения */
+    /* количество различных простых это длина разложения */
 
     (void)decomposition;
     return length;
 }
 
 static unsigned long long gcd(unsigned long long a, unsigned long long b) {
-    /* Алгоритм Евклида для НОК */
+    /* алгоритм Евклида для НОК */
 
     unsigned long long t;
 
@@ -259,7 +267,7 @@ static unsigned long long gcd(unsigned long long a, unsigned long long b) {
 }
 
 static unsigned long long carmichael_pp(unsigned int p, unsigned int a) {
-    /* Для нечётных p совпадает с phi, для 2^a: 1, 2, 2^(a-2) */
+    /* для нечётных p совпадает с phi, для 2^a: 1, 2, 2^(a-2) */
 
     if (p == 2) {
         if (a == 1) {
@@ -282,14 +290,15 @@ unsigned long long carmichael(const prime_with_degree *decomposition,
 
     for (i = 0; i < length; i++) {
         value = carmichael_pp(decomposition[i].prime, decomposition[i].degree);
-        /* Сначала делим, потом умножаем */
+
+        // сначала делим, потом умножаем
         result = result / gcd(result, value) * value;
     }
     return result;
 }
 
 double mangoldt(const prime_with_degree *decomposition, size_t length) {
-    /* ln p, если n = p^a, иначе 0 */
+    /* вычисление по определению */
 
     if (length == 1) {
         return log((double)decomposition[0].prime);
@@ -300,7 +309,7 @@ double mangoldt(const prime_with_degree *decomposition, size_t length) {
 static void print_decomposition(unsigned int n,
                                 const prime_with_degree *decomposition,
                                 size_t length) {
-    /* Печать в виде 360 = 2^3 * 3^2 * 5 */
+    /* печать в виде разложения на простые множители */
 
     size_t i;
 
@@ -343,13 +352,13 @@ int main(void) {
     printf("Разложение: ");
     print_decomposition(n, decomposition, length);
 
-    // Мультипликативные функции
+    // мультипликативные функции
     printf("mu(n)     = %lld\n", mobius(decomposition, length));
     printf("tau(n)    = %lld\n", tau(decomposition, length));
     printf("phi(n)    = %lld\n", euler_phi(decomposition, length));
     printf("sigma(n)  = %lld\n", sigma(decomposition, length));
 
-    // Остальные
+    // остальные
     printf("nu(n)     = %zu\n", nu(decomposition, length));
     printf("lambda(n) = %llu\n", carmichael(decomposition, length));
     printf("Lambda(n) = %.10f\n", mangoldt(decomposition, length));

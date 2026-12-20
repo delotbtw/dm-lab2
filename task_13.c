@@ -14,7 +14,7 @@
 #define MOD_MAX 0x1FFu
 
 static int degree(unsigned int p) {
-    /* Номер старшего единичного бита, -1 для нуля */
+    /* номер старшего единичного бита, -1 для нуля */
 
     int d = -1;
 
@@ -26,7 +26,7 @@ static int degree(unsigned int p) {
 }
 
 static unsigned int poly_mul(unsigned int a, unsigned int b) {
-    /* Умножение многочленов без модуля: сдвиги и XOR */
+    /* умножение многочленов без модуля: сдвиги и XOR */
 
     unsigned int result = 0;
 
@@ -42,7 +42,7 @@ static unsigned int poly_mul(unsigned int a, unsigned int b) {
 
 static void poly_divmod(unsigned int a, unsigned int b, unsigned int *q,
                         unsigned int *r) {
-    /* Деление с остатком, b != 0 проверяет вызывающая функция */
+    /* деление с остатком, b != 0 проверяет вызывающая функция */
 
     int db = degree(b);
     int shift;
@@ -57,14 +57,14 @@ static void poly_divmod(unsigned int a, unsigned int b, unsigned int *q,
 }
 
 unsigned int gf_add(unsigned int a, unsigned int b) {
-    /* Сложение покоэффициентно по модулю 2 */
+    /* сложение покоэффициентно по модулю 2 */
 
     return a ^ b;
 }
 
 int gf_mul(unsigned int a, unsigned int b, unsigned int m,
            unsigned int *result) {
-    /* Умножение по модулю m: a хранит a * x^k mod m */
+    /* умножение по модулю m, a хранит a * x^k mod m */
 
     unsigned int res = 0;
 
@@ -80,7 +80,7 @@ int gf_mul(unsigned int a, unsigned int b, unsigned int m,
             res ^= a;
         }
         a <<= 1;
-        /* Появилась x^8, вычитаем модуль */
+        // появилась x^8, вычитаем модуль
         if (a & 0x100u) {
             a ^= m;
         }
@@ -92,7 +92,7 @@ int gf_mul(unsigned int a, unsigned int b, unsigned int m,
 }
 
 int gf_inv(unsigned int a, unsigned int m, unsigned int *result) {
-    /* Обратный расширенным алгоритмом Евклида для многочленов */
+    /* обратный расширенным алгоритмом Евклида для многочленов */
 
     unsigned int r0, r1, t0, t1, q, r, t;
 
@@ -106,7 +106,7 @@ int gf_inv(unsigned int a, unsigned int m, unsigned int *result) {
         return 3;
     }
 
-    /* Храним только коэффициент при a: r = a * t (mod m) */
+    // храним только коэффициент при a: r = a * t (mod m)
     r0 = m;
     r1 = a;
     t0 = 0;
@@ -121,7 +121,7 @@ int gf_inv(unsigned int a, unsigned int m, unsigned int *result) {
         t1 = t;
     }
 
-    /* r0 = НОД(a, m) */
+    // r0 = НОД(a, m)
     if (r0 != 1) {
         return 3;
     }
@@ -131,7 +131,7 @@ int gf_inv(unsigned int a, unsigned int m, unsigned int *result) {
 }
 
 int is_irreducible(unsigned int m) {
-    /* Достаточно делителей степени 1..4, то есть чисел 2..31 */
+    /* достаточно делителей степени 1..4, то есть чисел 2..31 */
 
     unsigned int d, q, r;
 
@@ -149,7 +149,7 @@ int is_irreducible(unsigned int m) {
 }
 
 unsigned int find_modules(unsigned int *modules) {
-    /* Все неприводимые многочлены степени 8, массив минимум на 128 элементов */
+    /* все неприводимые многочлены степени 8, массив минимум на 128 элементов */
 
     unsigned int m, count = 0;
 
@@ -157,7 +157,7 @@ unsigned int find_modules(unsigned int *modules) {
         return 0;
     }
 
-    /* Чётные m делятся на x, их пропускаем */
+    // чётные m делятся на x, их пропускаем
     for (m = MOD_MIN + 1; m <= MOD_MAX; m += 2) {
         if (is_irreducible(m)) {
             modules[count] = m;
@@ -168,7 +168,7 @@ unsigned int find_modules(unsigned int *modules) {
 }
 
 static unsigned int gf_pow(unsigned int a, unsigned int e, unsigned int m) {
-    /* Быстрое возведение в степень в поле, аргументы уже проверены */
+    /* быстрое возведение в степень в поле, аргументы уже проверены */
 
     unsigned int result = 1;
 
@@ -183,7 +183,7 @@ static unsigned int gf_pow(unsigned int a, unsigned int e, unsigned int m) {
 }
 
 void print_poly(unsigned int p) {
-    /* Многочлен и его биты: x^7 + x^6 + 1  [11000001] */
+    /* многочлен и его биты: x^7 + x^6 + 1  [11000001] */
 
     int i;
     int first = 1;
@@ -216,7 +216,7 @@ void print_poly(unsigned int p) {
 }
 
 static int read_poly(const char *prompt, size_t max_len, unsigned int *p) {
-    /* Ввод двоичной строкой, старшая степень слева, 1 при успехе */
+    /* ввод двоичной строкой, старшая степень слева, 1 при успехе */
 
     char buf[32];
     size_t i, len;
@@ -243,7 +243,7 @@ static int read_poly(const char *prompt, size_t max_len, unsigned int *p) {
 
 static void show_inverse(const char *name, unsigned int a, unsigned int m,
                          int irreducible) {
-    /* Обратный, проверка умножением и сверка с a^254 */
+    /* обратный, проверка умножением и сверка с a^254 */
 
     unsigned int inv, check;
     int code = gf_inv(a, m, &inv);
@@ -266,7 +266,7 @@ static void show_inverse(const char *name, unsigned int a, unsigned int m,
     print_poly(check);
     printf("\n");
 
-    /* a^255 = 1 только в поле, то есть при неприводимом модуле */
+    // a^255 = 1 только в поле, то есть при неприводимом модуле
     if (irreducible) {
         printf("Сверка: %s^254 = ", name);
         print_poly(gf_pow(a, 254, m));
@@ -279,7 +279,7 @@ int main(void) {
     unsigned int count, i, m, a, b, product;
     int irreducible;
 
-    // Все неприводимые многочлены степени 8
+    // все неприводимые многочлены степени 8
     printf("==== МОДУЛИ НАД GF(2^8) ====\n");
     count = find_modules(modules);
     for (i = 0; i < count; i++) {
@@ -289,7 +289,7 @@ int main(void) {
     }
     printf("Всего: %u\n", count);
 
-    // Ввод модуля и двух многочленов
+    // ввод модуля и двух многочленов
     printf("\n==== ОПЕРАЦИИ В GF(2^8) ====\n");
     printf("Многочлены вводятся двоичной строкой, старшая степень слева\n");
     if (!read_poly("m (9 цифр) = ", 9, &m) || degree(m) != 8) {
@@ -313,7 +313,7 @@ int main(void) {
     print_poly(b);
     printf("\n\n");
 
-    // Сложение и умножение
+    // сложение и умножение
     printf("a + b = ");
     print_poly(gf_add(a, b));
     printf("\n");
@@ -323,7 +323,7 @@ int main(void) {
     print_poly(product);
     printf("\n\n");
 
-    // Обратные элементы
+    // обратные элементы
     show_inverse("a", a, m, irreducible);
     printf("\n");
     show_inverse("b", b, m, irreducible);
